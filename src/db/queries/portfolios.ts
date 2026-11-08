@@ -41,4 +41,16 @@ export async function fetchActivePortfolio(userId: string): Promise<PortfolioTic
     current_price: priceMap.get(p.symbol) || Number(p.average_buy_price),
     name: nameMap.get(p.symbol) || p.symbol // Jos nimeä ei löydy, näytetään symboli
   }));
+
+  
+}
+
+// LISÄÄ TÄMÄ TIEDOSTON LOPPUUN (src/db/queries/portfolios.ts)
+
+export async function updateStrategyType(tickerId: string, newStrategy: 'core' | 'blitz') {
+  const { error } = await corbeClient
+    .from('portfolio_tickers')
+    .update({ strategy_type: newStrategy })
+    .eq('id', tickerId);
+  return { error };
 }

@@ -1,18 +1,20 @@
 // src/pages/portfolios/ActivePortfolioPage.tsx
 import React, { useEffect, useState } from 'react';
-import { Bot } from 'lucide-react';
-import { fetchActivePortfolio, type PortfolioTicker } from '../../db/queries/portfolios';
+import { Bot, Shield, Zap } from 'lucide-react';
+import { fetchActivePortfolio, updateStrategyType, type PortfolioTicker } from '../../db/queries/portfolios';
 import { fetchWalletLedger } from '../../db/queries/wallet';
 import { fetchUserSettings } from '../../db/queries/trading';
 import { useSentinel } from '../../contexts/SentinelContext';
+import { useToast } from '../../contexts/ToastContext';
 import { Loader } from '../../ui/Loader';
-import { Heading, Text, Prose, Tag } from '../../ui/Typography';
+import { Heading, Text, Prose } from '../../ui/Typography';
 import { FlexTable, type ColumnDef } from '../../ui/FlexTable';
 import { Button } from '../../ui/Button';
 import { AssetTerminalModal } from '../../widgets/AssetTerminalModal';
 
 export const ActivePortfolioPage = () => {
   const { userProfile } = useSentinel();
+  const { showToast } = useToast();
   
   const [data, setData] = useState<PortfolioTicker[]>([]);
   const [walletBalance, setWalletBalance] = useState(0);
@@ -59,10 +61,48 @@ export const ActivePortfolioPage = () => {
       flex: 1.2, 
       render: (row) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <Tag 
-            label={row.strategy_type?.toUpperCase() || 'CORE'} 
-            variant={row.strategy_type === 'blitz' ? 'copper' : 'default'} 
-          />
+          
+          <div 
+            onClick={async (e) => {
+              e.stopPropagation();
+              const newStrategy = row.strategy_type === 'core' ? 'blitz' : 'core';
+              
+              // Optimistic UI -päivitys
+              setData(prev => prev.map(t => t.id === row.id ? { ...t, strategy_type: newStrategy } : t));
+              
+              const { error } = await updateStrategyType(row.id, newStrategy);
+              if (error) {
+                showToast('ERROR', 'Strategy update failed.', 'error');
+                loadData(); // Revert back jos tietokantapäivitys epäonnistuu
+              } else {
+                showToast('STRATEGY UPDATED', `${row.symbol} reclassified as ${newStrategy.toUpperCase()}.`, 'info');
+              }
+            }}
+            style={{ 
+              cursor: 'pointer', 
+              transition: 'transform 0.1s ease', 
+              userSelect: 'none',
+              display: 'flex',
+              alignItems: 'center'
+            }}
+            title="Click to toggle strategy"
+            onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.95)')}
+            onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+            onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+          >
+            <span style={{
+              display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
+              padding: '0.2rem 0.6rem', borderRadius: 'var(--radius-sharp)',
+              fontSize: '0.75rem', fontFamily: 'var(--font-body)', fontWeight: 'var(--fw-medium)', letterSpacing: '0.05em',
+              background: row.strategy_type === 'blitz' ? 'rgba(125, 75, 58, 0.1)' : 'rgba(223, 223, 223, 0.05)',
+              border: `1px solid ${row.strategy_type === 'blitz' ? 'rgba(125, 75, 58, 0.4)' : 'rgba(223, 223, 223, 0.2)'}`,
+              color: row.strategy_type === 'blitz' ? '#a86c57' : 'var(--c-text-muted)'
+            }}>
+              {row.strategy_type === 'blitz' ? <Zap size={12} /> : <Shield size={12} />}
+              {row.strategy_type?.toUpperCase() || 'CORE'}
+            </span>
+          </div>
+
           {row.acquired_by === 'harry_the_broker' && (
             <div title="Acquired by Quantitative Engine" style={{ display: 'flex', alignItems: 'center' }}>
               <Bot size={16} color="var(--c-text-muted)" />
