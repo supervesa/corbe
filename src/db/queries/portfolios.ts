@@ -10,7 +10,8 @@ export interface PortfolioTicker {
   current_price?: number; 
   strategy_type: 'core' | 'blitz'; 
   acquired_by: string;             
-  name?: string; // <-- LISÄTTY: Osakkeen selkokielinen nimi
+  name?: string; 
+  strategy_locked_by_user?: boolean; // <-- LISÄTTY
 }
 
 export async function fetchActivePortfolio(userId: string): Promise<PortfolioTicker[]> {
@@ -26,8 +27,6 @@ export async function fetchActivePortfolio(userId: string): Promise<PortfolioTic
   }
 
   const symbols = portfolio.map(p => p.symbol);
-
-  // Haetaan rinnakkain hinnat Eteisestä JA nimet Universumi-taulusta
   const [marketRes, configRes] = await Promise.all([
     corbeClient.from('staging_tickers').select('symbol, price').in('symbol', symbols),
     corbeClient.from('config_tickers').select('symbol, name').in('symbol', symbols)
@@ -39,18 +38,18 @@ export async function fetchActivePortfolio(userId: string): Promise<PortfolioTic
   return portfolio.map(p => ({
     ...p,
     current_price: priceMap.get(p.symbol) || Number(p.average_buy_price),
-    name: nameMap.get(p.symbol) || p.symbol // Jos nimeä ei löydy, näytetään symboli
+    name: nameMap.get(p.symbol) || p.symbol 
   }));
-
-  
 }
 
-// LISÄÄ TÄMÄ TIEDOSTON LOPPUUN (src/db/queries/portfolios.ts)
-
+// LISÄTTY: Lukitsee strategian käyttäjän valitsemaksi
 export async function updateStrategyType(tickerId: string, newStrategy: 'core' | 'blitz') {
   const { error } = await corbeClient
     .from('portfolio_tickers')
-    .update({ strategy_type: newStrategy })
+    .update({ 
+      strategy_type: newStrategy,
+      strategy_locked_by_user: true // <-- TÄMÄ ESTÄÄ PYTHONIA MUUTTAMASTA TÄTÄ ENÄÄ!
+    })
     .eq('id', tickerId);
   return { error };
 }

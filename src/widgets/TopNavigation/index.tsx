@@ -1,7 +1,7 @@
 // src/widgets/TopNavigation/index.tsx
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { BrokerLogsPanel } from '../BrokerLogsPanel'; // <-- UUSI IMPORT
+import { BrokerLogsPanel } from '../BrokerLogsPanel'; 
 import './TopNavigation.css';
 
 type MenuItem = {
@@ -12,7 +12,7 @@ type MenuItem = {
 
 const menuData: MenuItem[] = [
   {
-    label: 'Wallet',
+    label: 'Wallet', 
     path: '/wallet'
   },
   {
@@ -50,7 +50,7 @@ const menuData: MenuItem[] = [
 export const TopNavigation = () => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [expandedMobileNodes, setExpandedMobileNodes] = useState<string[]>([]);
-  const [isLogsOpen, setIsLogsOpen] = useState(false); // <-- UUSI TILA PANEELILLE
+  const [isLogsOpen, setIsLogsOpen] = useState(false);
   
   const navigate = useNavigate();
   const location = useLocation();
@@ -127,7 +127,6 @@ export const TopNavigation = () => {
         {/* OIKEA REUNA: Kello-ikoni ja Mobiilihampurilainen */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
           
-          {/* UUSI: Broker Logs -nappi (Kello) */}
           <button 
             onClick={() => setIsLogsOpen(true)}
             style={{ 
@@ -141,7 +140,6 @@ export const TopNavigation = () => {
             </svg>
           </button>
 
-          {/* HAMBURGER IKONI (Näkyy vain mobiilissa CSS:n avulla) */}
           <button className="corbe-hamburger" onClick={() => setIsMobileOpen(!isMobileOpen)}>
             {isMobileOpen ? (
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -202,7 +200,6 @@ export const TopNavigation = () => {
         ))}
       </div>
 
-      {/* UUSI: MEKLARIN POSTILAATIKKO PANEELI */}
       <BrokerLogsPanel isOpen={isLogsOpen} onClose={() => setIsLogsOpen(false)} />
     </>
   );

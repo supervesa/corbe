@@ -12,21 +12,22 @@ import { ArchivedPortfolioPage } from './pages/portfolios/ArchivedPortfolioPage'
 import { SettingsPage } from './pages/settings/SettingsPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { Loader } from './ui/Loader';
-
-// Uudet sivut tuotu sisään!
 import { ActivePortfolioPage } from './pages/portfolios/ActivePortfolioPage';
 import { RejectedPage } from './pages/staging/RejectedPage';
 
-// --- VÄLIAIKAISET PLACEHOLDER-SIVUT ---
-// PortfoliosDummy poistettu, koska meillä on nyt oikea salkkusivu!
-const AnalyticsDummy = () => <div style={{ padding: '0 3rem' }}><h2 className="font-display">Analytics Module</h2><p className="font-ui" style={{color: 'var(--c-text-muted)'}}>Coming soon...</p></div>;
+// LISÄTTY OIKEA INTELLIGENCE-SIVU!
+import { IntelligencePage } from './pages/analytics/IntelligencePage';
 
 // --- PORTINVARTIJA (Protected Route) ---
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { userProfile, isSentinelLoading, hasRole, hasModule } = useSentinel();
 
   if (isSentinelLoading) {
-    return <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Loader /></div>;
+    return (
+      <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Loader />
+      </div>
+    );
   }
 
   // Jos ei kirjautunut -> heitä login-sivulle
@@ -71,24 +72,19 @@ export default function App() {
             
             {/* ETEINEN */}
             <Route path="/staging" element={<ProtectedRoute><StagingPage /></ProtectedRoute>} />
-
-            {/* LOMPAKKO */}
-            <Route path="/wallet" element={<ProtectedRoute><WalletPage /></ProtectedRoute>} />
-
             <Route path="/staging/approved" element={<ProtectedRoute><Navigate to="/portfolios/active" replace /></ProtectedRoute>} />
-            
-            {/* HYLÄTYT (Archived) */}
             <Route path="/staging/rejected" element={<ProtectedRoute><RejectedPage /></ProtectedRoute>} />
             
-            {/* AKTIIVINEN SALKKU */}
+            {/* SALKUT JA LOMPAKKO */}
+            <Route path="/wallet" element={<ProtectedRoute><WalletPage /></ProtectedRoute>} />
             <Route path="/portfolios/active" element={<ProtectedRoute><ActivePortfolioPage /></ProtectedRoute>} />
-            
-            {/* ANALYTIIKKA (Vielä tyhjä) */}
-            <Route path="/analytics" element={<ProtectedRoute><AnalyticsDummy /></ProtectedRoute>} />3
-
-            <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
-
             <Route path="/portfolios/archived" element={<ProtectedRoute><ArchivedPortfolioPage /></ProtectedRoute>} />
+
+            {/* ANALYTIIKKA (Korvattu Dummyn sijaan aidolla IntelligencePage:lla) */}
+            <Route path="/analytics" element={<ProtectedRoute><IntelligencePage /></ProtectedRoute>} />
+
+            {/* ASETUKSET */}
+            <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
 
           </Routes>
         </ToastProvider> 
