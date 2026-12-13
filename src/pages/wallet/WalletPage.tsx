@@ -1,6 +1,6 @@
 // src/pages/wallet/WalletPage.tsx
-import React, { useEffect, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Shield, Zap } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowDownLeft, ArrowUpRight, Shield, Zap, Lock } from 'lucide-react';
 import { fetchWalletLedger, addFunds, type WalletTransaction } from '../../db/queries/wallet';
 import { fetchUserSettings } from '../../db/queries/trading';
 import { useSentinel } from '../../contexts/SentinelContext';
@@ -40,11 +40,18 @@ export const WalletPage = () => {
 
   useEffect(() => { loadData(); }, [userProfile?.id]);
 
-  const balanceEur = transactions.reduce((sum: number, t: any) => sum + t.amount_snt, 0) / 100;
+  // Käytettävissä oleva pelikassa (vault_lock on miinusmerkkinen, joten se jää automaattisesti pois tästä)
+  const balanceEur = transactions.reduce((sum: number, t: WalletTransaction) => sum + t.amount_snt, 0) / 100;
+
+  // Kassakaappiin lukitut voitot (käännetään vault_lock-tapahtumien miinukset positiiviseksi saldoksi)
+  const vaultBalanceEur = transactions
+    .filter((t: WalletTransaction) => t.transaction_type === 'vault_lock' || t.transaction_type === 'vault_release')
+    .reduce((sum: number, t: WalletTransaction) => sum - t.amount_snt, 0) / 100;
   
-  // Allokaation matematiikka
-  const blitzLiquidity = balanceEur * (blitzPct / 100);
-  const coreLiquidity = balanceEur - blitzLiquidity;
+  // Allokaation matematiikka (vain vapaasta pelikassasta)
+  const safeBalance = Math.max(0, balanceEur);
+  const blitzLiquidity = safeBalance * (blitzPct / 100);
+  const coreLiquidity = safeBalance - blitzLiquidity;
 
   // --- KAUPANKÄYNTI / HALLINTA ---
   const numericAmount = parseFloat(manageAmount) || 0; 
@@ -88,6 +95,7 @@ export const WalletPage = () => {
         let variant: 'default' | 'copper' | 'green' | 'danger' = 'default';
         if (row.transaction_type.includes('solar')) variant = 'green';
         if (row.transaction_type.includes('deposit')) variant = 'copper';
+        if (row.transaction_type.includes('vault')) variant = 'copper';
         if (row.transaction_type.includes('extract')) variant = 'default';
         if (row.transaction_type.includes('trade_buy')) variant = 'danger';
         if (row.transaction_type.includes('trade_sell')) variant = 'green';
@@ -100,8 +108,9 @@ export const WalletPage = () => {
       render: (row) => {
         const eur = row.amount_snt / 100;
         const isPos = eur > 0;
+        const isVault = row.transaction_type === 'vault_lock';
         return (
-          <Text variant={isPos ? 'green' : 'accent'} tabular>
+          <Text variant={isVault ? 'muted' : (isPos ? 'green' : 'accent')} tabular>
             {isPos ? '+' : ''}€{eur.toFixed(2)}
           </Text>
         );
@@ -118,12 +127,12 @@ export const WalletPage = () => {
           <Heading level={2} spacing="sm">Capital Ledger</Heading>
           <Prose rule>
             <Text as="p" variant="muted" weight="light">
-              Unified treasury management. Displays available liquidity bridging ecosystem savings (solar, HVAC) and manual capital injections.
+              Unified treasury management. Displays available liquidity bridging ecosystem savings (solar, HVAC), manual capital injections, and locked profits.
             </Text>
           </Prose>
         </div>
 
-        {/* SALDOLAATIKKO & ALLOKAATIOPALKKI */}
+        {/* SALDOLAATIKKO, ALLOKAATIOPALKKI & KASSAKAAPPI */}
         <div style={{ 
           flex: '1 1 400px', background: 'var(--c-card)', padding: '2rem 2.5rem', borderRadius: 'var(--radius-sharp)', 
           border: '1px solid rgba(255,255,255,0.05)', display: 'flex', flexDirection: 'column'
@@ -151,6 +160,23 @@ export const WalletPage = () => {
             </Text>
             <Text variant="muted" size="sm" tabular style={{ color: 'var(--c-copper)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
               <Zap size={14} /> Blitz: €{blitzLiquidity.toFixed(2)}
+            </Text>
+          </div>
+
+          {/* REALIZED PROFIT VAULT (Kassakaappi) */}
+          <div style={{ 
+            marginTop: '1.5rem', 
+            paddingTop: '1.25rem', 
+            borderTop: '1px solid rgba(255,255,255,0.05)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center'
+          }}>
+            <Text variant="muted" size="sm" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+              <Lock size={14} color="var(--c-copper)" /> Realized Profit Vault
+            </Text>
+            <Text variant={vaultBalanceEur > 0 ? 'green' : 'muted'} size="lg" tabular>
+              €{vaultBalanceEur.toFixed(2)}
             </Text>
           </div>
         </div>
